@@ -1,0 +1,13 @@
+﻿{
+  "date": "2026-12-19",
+  "gpu": "RTX 3090 24GB",
+  "workflow": "i2v_ref (VSA, sparsity 0.6)",
+  "image": "vsa_ref_girl_1219.png (601x1012)",
+  "prompt": "女孩跪下来，抬头看着镜头，镜头推进到面部特写，俯视女孩",
+  "params": {"megapixels": 0.6, "sparsity": 0.6, "audio": "EP22_P01_vo.mp3", "steps": 4, "sampler": "er_sde", "scheduler": "beta57", "shift_video": 12, "shift_audio": 3},
+  "results": [
+    {"requested_seconds": 6, "frames": 158, "actual_seconds": 6.58, "prompt_executed_s": 178.14, "wall_s": 187.4, "peak_vram_mb": 23801, "file": "H3fl_int8_00001_.mp4"},
+    {"requested_seconds": 9, "frames": 226, "actual_seconds": 9.42, "prompt_executed_s": 214.96, "wall_s": 229.4, "peak_vram_mb": 23873, "file": "H3fl_int8_00002_.mp4"},
+    {"requested_seconds": 13, "frames": 328, "actual_seconds": 13.67, "prompt_executed_s": 352.00, "wall_s": 611.4, "wall_note": "includes queue wait behind a duplicate 13s request (267s)", "peak_vram_mb": 23898, "file": "H3fl_int8_00003_.mp4"}
+  ]
+}
