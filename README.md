@@ -102,7 +102,7 @@ Python 3.12 (conda `comfy_cu130`) · ComfyUI port **8189** · API gateway 8000.
 | Endpoint | Params (default / range) |
 |---|---|
 | `POST /i2v` | `image`, `prompt`, `duration` 10 (2–15), `sparsity` 0.6 (0–0.98) |
-| `POST /i2v_ref` | `image`, `ref_image_1`, `ref_image_2`, `audio`, `prompt`, `duration` 10, `megapixels` 0.6 (0.1–2), `sparsity` 0.6 |
+| `POST /i2v_ref` | `image`, `ref_image_1`, `ref_image_2`, `audio`, `prompt`, `duration` 10, `megapixels` 0.6 (0.6–2), `sparsity` 0.6 |
 | `POST /lipsync` | `audio`, `image`, `image_last`, `sparsity` 0.6 |
 | `POST /tts` | `text` |
 
