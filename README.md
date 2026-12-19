@@ -1,112 +1,126 @@
 # ComfyUI-Ref2VA-VSA-3090-API
 
-**一个 DSH skill · RTX 3090 24GB · MiniMax H3 beta5 · 4-step · VSA**
+**English** | [中文](README.zh.md)
 
-> **这是给 DSH agent 用的 skill 仓库**：根目录的 [`SKILL.md`](SKILL.md) 是运行规则（环境、进程自愈、
-> 内存/重启策略、接口语义、踩过的坑）。本 README 是给人看的总览，完整实测与全部引用在
-> [`docs/3090-BETA5.md`](docs/3090-BETA5.md)，可直接导入的三个 API 格式工作流在
-> [`workflows/3090-beta5/`](workflows/3090-beta5/)。
+**A DSH skill · RTX 3090 24GB · MiniMax H3 beta5 · 4-step · VSA**
+
+> **This is a skill repository for DSH agents**: [`SKILL.md`](SKILL.md) at the repo root is the operating rule
+> set (cu130/VSA environment, process self-healing, memory & restart policy, API semantics, pitfalls).
+> This README is the human overview. Full measurements and all references are in
+> [`docs/3090-BETA5.md`](docs/3090-BETA5.md) (Chinese); the three API-format workflows live in
+> [`workflows/3090-beta5/`](workflows/3090-beta5/).
 >
-> 基于 [Kablex/ComfyUI-Ref2VA-VSA](https://github.com/Kablex/ComfyUI-Ref2VA-VSA)（VSA gate 节点）
-> 的 3090 分支：落地到 **Eros beta5 H3** + 4 step + VSA，并给出实测数据。
+> A fork of [Kablex/ComfyUI-Ref2VA-VSA](https://github.com/Kablex/ComfyUI-Ref2VA-VSA) that lands the VSA gate
+> node on **Eros beta5 H3** + 4 steps, with measured numbers on an **RTX 3090 24GB**.
 
 ---
 
-## ⚡ beta5 的特色采样参数（必须保持）
+## ⚡ beta5 sampler settings — keep these
 
 ```
 steps        = 4
 sampler_name = er_sde
-scheduler    = beta57          ← 由 ComfyUI-DaSiWa-Nodes 注册，不能换成 simple / normal
+scheduler    = beta57          ← registered by ComfyUI-DaSiWa-Nodes; do NOT replace with simple / normal
 shift_video  = 12
 shift_audio  = 3
 ```
 
-**为什么这套值高效：**
+**Why this is fast:**
 
-- **4 step 与权重天生匹配**：Eros beta5 自带 H3 turbo LoRA 栈，就是按 4 步蒸馏训练的 ——
-  `H3_lightx2v_hybrid-4to8step-Turbo` 0.52、`minimax_h3_turbo_v4_step600` 0.52、
-  `minimax_h3_fl2v_turbo_4step` 0.65。
-- **`beta57` 是这套 4 步的专用调度器**（beta scheduler，α 0.5 / β 0.7）。曾因缺它导致整条链判无效、
-  零产出；**换成默认调度器会明显掉质感**。
-- **`er_sde`** 采样器 + 视频/音频**双时钟 shift (12 / 3)** 是 H3 `MiniMaxH3DualClockSamplerT8`
-  的配套组合，让 4 步就收敛。
-- 因此不用加步数：把 4 改成 8 不会更好，只会翻倍耗时。
+- **4 steps match the weights by design** — Eros beta5 ships the H3 turbo LoRA stack that was distilled for
+  4 steps: `H3_lightx2v_hybrid-4to8step-Turbo` 0.52, `minimax_h3_turbo_v4_step600` 0.52,
+  `minimax_h3_fl2v_turbo_4step` 0.65.
+- **`beta57` is the scheduler built for these 4 steps** (beta scheduler, α 0.5 / β 0.7). When it was missing,
+  the whole chain was judged invalid and produced zero output. Swapping to a default scheduler degrades quality.
+- **`er_sde`** plus the dual-clock shifts (video 12 / audio 3) are the intended companions of
+  `MiniMaxH3DualClockSamplerT8`, so 4 steps converge.
+- Therefore do not add steps: 4 → 8 won't look better, it just doubles the time.
 
-**VSA**：`Ref2VAVSAGatePatch` · `fasth3_vsa_gate.safetensors` · `sparsity = 0.6`（默认，**不用传**）。
-VSA 与 `MiniMaxH3MemoryEfficientSageAttentionPatch` / `ModelAttentionBackend` /
-`MiniMaxLowVRAMAttention` / `MiniMaxChunkFeedForward` **互斥**（节点源码硬性拒绝），三套工作流已把这四个节点全部删除。
+**VSA**: `Ref2VAVSAGatePatch` · `fasth3_vsa_gate.safetensors` · `sparsity = 0.6` (default — no need to pass it).
+VSA is **mutually exclusive** with `MiniMaxH3MemoryEfficientSageAttentionPatch` / `ModelAttentionBackend` /
+`MiniMaxLowVRAMAttention` / `MiniMaxChunkFeedForward` — the node refuses to stack with them, and all four
+were removed from the three workflows.
 
 ---
 
-## 📊 实测（RTX 3090 24GB · 2026-12-19 · `i2v_ref` VSA）
+## 📊 Benchmarks (RTX 3090 24GB · 2026-12-19 · `i2v_ref` VSA)
 
-**参考图**（601×1012）＋提示词 `女孩跪下来，抬头看着镜头，镜头推进到面部特写，俯视女孩`；
-`image = ref_image_1 = ref_image_2`，`audio = EP22_P01_vo.mp3`，`megapixels = 0.6`，
-`sparsity = 0.6`，输出 912×1584 @24fps。
+Reference image **601×1012**, prompt `女孩跪下来，抬头看着镜头，镜头推进到面部特写，俯视女孩`;
+`image = ref_image_1 = ref_image_2`, `audio = EP22_P01_vo.mp3`, `megapixels = 0.6`, `sparsity = 0.6`,
+output 912×1584 @24 fps.
 
-| 请求时长 | 实际帧数 / 时长 | **Prompt executed** | 网关墙钟 | 显存峰值 | 产物 |
+| Requested | Frames / actual | **Prompt executed** | Gateway wall | Peak VRAM | Video |
 |---|---|---|---|---|---|
-| **6 s** | 158 帧 / 6.58 s | **178.1 s（2.97 分钟）** | 187.4 s（3.12 分钟）| 23,801 MB | `H3fl_int8_00001_.mp4` · 12.0 MB |
-| **9 s** | 226 帧 / 9.42 s | **215.0 s（3.58 分钟）** | 229.4 s（3.82 分钟）| 23,873 MB | `H3fl_int8_00002_.mp4` · 15.2 MB |
-| **13 s** | 328 帧 / 13.67 s | **352.0 s（5.87 分钟）** | 611.4 s* | 23,898 MB | `H3fl_int8_00003_.mp4` · 22.8 MB |
+| **6 s** | 158 fr / 6.58 s | **178.1 s (2.97 min)** | 187.4 s (3.12 min) | 23,801 MB | [▶ 6 s](assets/vsa3090_i2v_ref_6s.mp4) · 11.4 MB |
+| **9 s** | 226 fr / 9.42 s | **215.0 s (3.58 min)** | 229.4 s (3.82 min) | 23,873 MB | [▶ 9 s](assets/vsa3090_i2v_ref_9s.mp4) · 14.5 MB |
+| **13 s** | 328 fr / 13.67 s | **352.0 s (5.87 min)** | 611.4 s* | 23,898 MB | [▶ 13 s](assets/vsa3090_i2v_ref_13s.mp4) · 21.8 MB |
 
-\* 13 s 那次的墙钟里包含了同参数请求的排队（当时另有一条 13 s 的 `i2v_ref` 排在前面跑 267 s），
-**纯执行 352.0 s**。显存三条都贴着 24 GB 上限。
+\* the 13 s wall time includes queueing behind another identical 13 s request (267 s); pure execution is 352.0 s.
+All three sit at the 24 GB VRAM ceiling.
 
-### 对照：其他工作流（10 秒，sparsity 0.6，0.6MP）
+<p align="center">
+  <a href="assets/vsa3090_i2v_ref_6s.mp4"><img src="assets/vsa3090_i2v_ref_6s.jpg" width="250" alt="6 s preview"></a>
+  <a href="assets/vsa3090_i2v_ref_9s.mp4"><img src="assets/vsa3090_i2v_ref_9s.jpg" width="250" alt="9 s preview"></a>
+  <a href="assets/vsa3090_i2v_ref_13s.mp4"><img src="assets/vsa3090_i2v_ref_13s.jpg" width="250" alt="13 s preview"></a>
+</p>
 
-| 工作流 | 节点 | 网关总耗时 | Prompt executed |
+*(Videos are committed under `assets/` just like upstream's `assets/*.mp4`; click a preview to open GitHub's
+video player. GitHub does not autoplay MP4 inside a README.)*
+
+### Other workflows (10 s, sparsity 0.6, 0.6MP)
+
+| Workflow | Nodes | Gateway wall | Prompt executed |
 |---|---|---|---|
-| `i2v`（16:9） | 27 | **3.60 分钟** | 209.1 s |
-| `i2v_ref`（9:16） | 31 | **4.40 分钟** | 249.4 s |
-| `lipsync`（6.7 s 音频） | 30 | **1.97 分钟** | 100.7 s |
-| `tts`（VoxCPM2） | 3 | 0.64 分钟 | 25.0 s |
+| `i2v` (16:9) | 27 | **3.60 min** | 209.1 s |
+| `i2v_ref` (9:16) | 31 | **4.40 min** | 249.4 s |
+| `lipsync` (6.7 s audio) | 30 | **1.97 min** | 100.7 s |
+| `tts` (VoxCPM2) | 3 | 0.64 min | 25.0 s |
 
-**同输入 A/B（`i2v_ref` 10 s）**：torch cu128 → **9.4 分钟**；升级 torch **cu130**（含 SageAttention）→
-**4.70 分钟**；再开 **VSA sparsity 0.6** → **4.04 分钟**（再快约 14%）。显存峰值三者相同（≈23.8 GB）。
+**Same-input A/B (`i2v_ref`, 10 s)**: torch cu128 → **9.4 min**; torch **cu130** (+SageAttention) → **4.70 min**;
+with **VSA sparsity 0.6** → **4.04 min** (~14% more). Peak VRAM is the same in all three (≈ 23.8 GB).
 
-**环境**：ComfyUI 0.46.0 · torch **2.9.1+cu130** · comfy-kitchen 0.2.41 ·
+**Environment**: ComfyUI 0.46.0 · torch **2.9.1+cu130** · comfy-kitchen 0.2.41 ·
 sageattention 2.2.0+cu130torch2.9.1.post6 · triton-windows 3.5.1.post24 · MSVC `vcvars64` + `CC=cl.exe` ·
-Python 3.12（conda `comfy_cu130`）· ComfyUI 端口 **8189** · API 网关 8000。
+Python 3.12 (conda `comfy_cu130`) · ComfyUI port **8189** · API gateway 8000.
 
 ---
 
-## 📁 仓库内容
+## 📁 Repository layout
 
-| 路径 | 说明 |
+| Path | What |
 |---|---|
-| [`SKILL.md`](SKILL.md) | **DSH skill 规则**：cu130/VSA 环境、看门狗、内存与重启策略、`/result` 三态、反模式 |
-| [`docs/3090-BETA5.md`](docs/3090-BETA5.md) | 完整中文文档：参数映射、实测、**全部模型 / LoRA / 自定义节点引用** |
-| [`workflows/3090-beta5/`](workflows/3090-beta5/) | 三套 **API 格式** H3 工作流（i2v 27 节点 / i2v_ref 31 / lipsync 30）|
-| `nodes.py`, `__init__.py` | 上游 VSA 节点（`Ref2VAVSAGatePatch` 等）|
-| `workflows/ref2va_vsa_4step_*.json` | 上游 4090 的 Ref2VA VSA 示例（原样保留）|
-| `assets/`, `tools/`, `example_character.jpg` | 上游资产与 `extract_vsa_gate.py` |
+| [`SKILL.md`](SKILL.md) | **DSH skill rules**: cu130/VSA environment, watchdog, memory/restart policy, `/result` states, anti-patterns |
+| [`docs/3090-BETA5.md`](docs/3090-BETA5.md) | Full Chinese doc: parameter mapping, benchmarks, **all model / LoRA / custom-node references** |
+| [`workflows/3090-beta5/`](workflows/3090-beta5/) | Three **API-format** H3 workflows (i2v 27 nodes / i2v_ref 31 / lipsync 30) |
+| `nodes.py`, `__init__.py` | Upstream VSA nodes (`Ref2VAVSAGatePatch`, …) |
+| `workflows/ref2va_vsa_4step_*.json` | Upstream RTX 4090 Ref2VA VSA example (kept as-is) |
+| `assets/` | Sample media + the three 3090 videos and posters |
+| `tools/`, `example_character.jpg` | Upstream tools and sample character |
 
-### 三个工作流与接口参数（网关 `http://<host>:8000`，`X-API-Token`）
+### API parameters (gateway `http://<host>:8000`, header `X-API-Token`)
 
-| 接口 | 参数（默认 / 范围） |
+| Endpoint | Params (default / range) |
 |---|---|
-| `POST /i2v` | `image`、`prompt`、`duration` 10（2–15）、`sparsity` 0.6（0–0.98） |
-| `POST /i2v_ref` | `image`、`ref_image_1`、`ref_image_2`、`audio`、`prompt`、`duration` 10、`megapixels` 0.6（0.1–2）、`sparsity` 0.6 |
-| `POST /lipsync` | `audio`、`image`、`image_last`、`sparsity` 0.6 |
+| `POST /i2v` | `image`, `prompt`, `duration` 10 (2–15), `sparsity` 0.6 (0–0.98) |
+| `POST /i2v_ref` | `image`, `ref_image_1`, `ref_image_2`, `audio`, `prompt`, `duration` 10, `megapixels` 0.6 (0.1–2), `sparsity` 0.6 |
+| `POST /lipsync` | `audio`, `image`, `image_last`, `sparsity` 0.6 |
 | `POST /tts` | `text` |
 
-提交 `?async=1` → 轮询 `/result/{prompt_id}`（`completed` / `pending` / `lost`）→ `/view` 下载。
+Submit with `?async=1` → poll `/result/{prompt_id}` (`completed` / `pending` / `lost`) → download via `/view`.
 
 ---
 
-## 🔗 引用（摘录；完整见 docs）
+## 🔗 References (excerpt — full list in docs)
 
-- **基座**：Eros beta5 H3 `10Eros_Max_h3_TURBO-hybrid_beta5_int8.safetensors`
-- **CLIP**：`qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors`（[Comfy-Org/MiniMax_H3_repackaged](https://huggingface.co/Comfy-Org/MiniMax_H3_repackaged)）
-- **VAE**：`minimax_h3_video_vae_int8_convrot.safetensors` + `minimax_h3_audio_vae_fp32.safetensors`
-- **VSA gate**：`fasth3_vsa_gate.safetensors`（[barelymining/ComfyUI-MiniMax-H3-FastVideo](https://huggingface.co/barelymining/ComfyUI-MiniMax-H3-FastVideo)）
-- **LoRA**：9 个（4-step turbo 栈 + 风格/动作 LoRA，文件名与强度见 docs）
-- **自定义节点**：ComfyUI-Ref2VA-VSA、comfyui-minimax-h3-audio-T8、ComfyUI-DaSiWa-Nodes（`beta57`）、
-  ComfyUI-Easy-Use、ComfyUI_Comfyroll_CustomNodes、Nvidia_RTX_Nodes_ComfyUI、audio-separation-nodes-comfyui、
-  soundflow、comfyui-vrgamedevgirl、ComfyUI-VideoHelperSuite
+- **Base model**: Eros beta5 H3 `10Eros_Max_h3_TURBO-hybrid_beta5_int8.safetensors`
+- **CLIP**: `qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` ([Comfy-Org/MiniMax_H3_repackaged](https://huggingface.co/Comfy-Org/MiniMax_H3_repackaged))
+- **VAE**: `minimax_h3_video_vae_int8_convrot.safetensors` + `minimax_h3_audio_vae_fp32.safetensors`
+- **VSA gate**: `fasth3_vsa_gate.safetensors` ([barelymining/ComfyUI-MiniMax-H3-FastVideo](https://huggingface.co/barelymining/ComfyUI-MiniMax-H3-FastVideo))
+- **LoRA**: 9 files (4-step turbo stack + style/motion LoRAs; names and strengths in docs)
+- **Custom nodes**: ComfyUI-Ref2VA-VSA, comfyui-minimax-h3-audio-T8, ComfyUI-DaSiWa-Nodes (`beta57`),
+  ComfyUI-Easy-Use, ComfyUI_Comfyroll_CustomNodes, Nvidia_RTX_Nodes_ComfyUI, audio-separation-nodes-comfyui,
+  soundflow, comfyui-vrgamedevgirl, ComfyUI-VideoHelperSuite
 
 ## License
 
-Apache 2.0（沿用上游）。
+Apache 2.0 (same as upstream).
