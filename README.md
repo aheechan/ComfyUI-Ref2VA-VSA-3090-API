@@ -9,6 +9,44 @@
 
 > **Breakthrough inference speed for MiniMax H3 Reference-to-Video (Ref2VA / R2VA)**: Generate a full 5-second, 24 fps video conditioned on reference character images in **~72s (warm) / 95s (first run)** on a single consumer **NVIDIA GeForce RTX 4090 (24GB)**.
 
+
+---
+
+## 🇨🇳 RTX 3090 · MiniMax H3 **beta5** · 4-step · VSA — fork additions (2026-12-19)
+
+This fork adds **three API-format H3 workflows for Eros beta5**, tuned for 4 steps, plus measured numbers on an **RTX 3090 24GB**.
+
+**The beta5 sweet spot — keep these sampler settings:**
+
+```
+steps        = 4
+sampler_name = er_sde
+scheduler    = beta57          (registered by ComfyUI-DaSiWa-Nodes)
+shift_video  = 12
+shift_audio  = 3
+```
+
+4 steps matches the turbo LoRA stack the beta5 weights were built for
+(`H3_lightx2v_hybrid-4to8step-Turbo` 0.52, `turbo_v4_step600` 0.52, `fl2v_turbo_4step` 0.65),
+and `beta57` + `er_sde` with the dual-clock shift (12 / 3) is what makes 4 steps converge cleanly.
+Changing the scheduler or step count degrades quality — do not substitute `simple`/`normal`.
+
+**VSA**: `Ref2VAVSAGatePatch`, `fasth3_vsa_gate.safetensors`, `sparsity = 0.6`.
+The four attention/chunking nodes (`MiniMaxH3MemoryEfficientSageAttentionPatch`, `ModelAttentionBackend`,
+`MiniMaxLowVRAMAttention`, `MiniMaxChunkFeedForward`) were removed — VSA refuses to stack with them.
+
+| Workflow (`workflows/3090-beta5/`) | Nodes | 10 s video (RTX 3090) | Prompt executed |
+|---|---|---|---|
+| `h3_beta5_i2v_vsa_3090_api.json` (I2VA, 16:9 0.6MP) | 27 | **3.60 min** | 209.1 s |
+| `h3_beta5_i2v_ref_vsa_3090_api.json` (Hybrid, 9:16 0.6MP) | 31 | **4.40 min** | 249.4 s |
+| `h3_beta5_lipsync_vsa_3090_api.json` (FL2VA, 6.7 s audio) | 30 | **1.97 min** | 100.7 s |
+| *(TTS companion, VoxCPM2)* | 3 | 0.64 min | 25.0 s |
+
+Peak VRAM ≈ **23.8 GB / 24 GB**.  Same-input A/B (`i2v_ref` 10 s): cu128 **9.4 min** → cu130 **4.70 min** → cu130 + VSA **4.04 min**.
+Environment: torch **2.9.1+cu130**, comfy-kitchen 0.2.41, sageattention 2.2.0+cu130torch2.9.1.post6, triton-windows 3.5.1.post24, MSVC `vcvars64` + `CC=cl.exe`.
+
+Full parameters, per-parameter mapping, all model/LoRA/custom-node references and measured tables: **[docs/3090-BETA5.md](docs/3090-BETA5.md)** (中文).
+
 ---
 
 ## 🎬 Empirical Benchmark & Results
