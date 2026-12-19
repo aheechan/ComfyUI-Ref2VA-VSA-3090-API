@@ -15,7 +15,7 @@
 
 ---
 
-## ⚡ beta5 sampler settings — keep these
+## ⚡ beta5 sampler settings — recommended
 
 ```
 steps        = 4
