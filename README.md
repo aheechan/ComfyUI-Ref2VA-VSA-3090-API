@@ -20,21 +20,21 @@
 ```
 steps        = 4
 sampler_name = er_sde
-scheduler    = beta57          ← registered by ComfyUI-DaSiWa-Nodes; do NOT replace with simple / normal
+scheduler    = beta57          ← registered by ComfyUI-DaSiWa-Nodes; beta57 is recommended over simple / normal
 shift_video  = 12
 shift_audio  = 3
 ```
 
 **Why this is fast:**
 
-- **4 steps match the weights by design** — Eros beta5 ships the H3 turbo LoRA stack that was distilled for
+- **4 steps are the intended fit for these weights** — Eros beta5 ships the H3 turbo LoRA stack that was distilled for
   4 steps: `H3_lightx2v_hybrid-4to8step-Turbo` 0.52, `minimax_h3_turbo_v4_step600` 0.52,
   `minimax_h3_fl2v_turbo_4step` 0.65.
-- **`beta57` is the scheduler built for these 4 steps** (beta scheduler, α 0.5 / β 0.7). When it was missing,
-  the whole chain was judged invalid and produced zero output. Swapping to a default scheduler degrades quality.
+- **`beta57` is the recommended scheduler for these 4 steps** (beta scheduler, α 0.5 / β 0.7). When it was missing,
+  the chain could be judged invalid; swapping to a default scheduler may degrade quality — worth a comparison of your own.
 - **`er_sde`** plus the dual-clock shifts (video 12 / audio 3) are the intended companions of
   `MiniMaxH3DualClockSamplerT8`, so 4 steps converge.
-- Therefore do not add steps: 4 → 8 won't look better, it just doubles the time.
+- Adding steps is usually not worthwhile: 4 → 8 typically gives little gain and roughly doubles the time — worth an A/B of your own.
 
 **VSA**: `Ref2VAVSAGatePatch` · `fasth3_vsa_gate.safetensors` · `sparsity = 0.6` (default — no need to pass it).
 VSA is **mutually exclusive** with `MiniMaxH3MemoryEfficientSageAttentionPatch` / `ModelAttentionBackend` /

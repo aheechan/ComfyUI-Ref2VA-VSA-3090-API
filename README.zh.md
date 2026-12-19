@@ -19,21 +19,21 @@
 ```
 steps        = 4
 sampler_name = er_sde
-scheduler    = beta57          ← 由 ComfyUI-DaSiWa-Nodes 注册，不能换成 simple / normal
+scheduler    = beta57          ← 由 ComfyUI-DaSiWa-Nodes 注册；建议优先用 beta57，而非 simple / normal
 shift_video  = 12
 shift_audio  = 3
 ```
 
 **为什么这套值高效：**
 
-- **4 step 与权重天生匹配**：Eros beta5 自带 H3 turbo LoRA 栈，就是按 4 步蒸馏训练的 ——
+- **4 step 与权重契合度较高**：Eros beta5 自带 H3 turbo LoRA 栈，就是按 4 步蒸馏训练的 ——
   `H3_lightx2v_hybrid-4to8step-Turbo` 0.52、`minimax_h3_turbo_v4_step600` 0.52、
   `minimax_h3_fl2v_turbo_4step` 0.65。
-- **`beta57` 是这套 4 步的专用调度器**（beta scheduler，α 0.5 / β 0.7）。曾因缺它导致整条链判无效、
-  零产出；**换成默认调度器会明显掉质感**。
+- **`beta57` 是这套 4 步推荐搭配的调度器**（beta scheduler，α 0.5 / β 0.7）。此前缺少该调度器时，
+  曾出现整链被判无效的情况；换成默认调度器**质感可能会下降**，建议自行对比。
 - **`er_sde`** 采样器 + 视频/音频**双时钟 shift (12 / 3)** 是 H3 `MiniMaxH3DualClockSamplerT8`
   的配套组合，让 4 步就收敛。
-- 因此不用加步数：把 4 改成 8 不会更好，只会翻倍耗时。
+- 一般不建议加步数：4 → 8 收益通常不明显，耗时约翻倍（可自行实测对比）。
 
 **VSA**：`Ref2VAVSAGatePatch` · `fasth3_vsa_gate.safetensors` · `sparsity = 0.6`（默认，**不用传**）。
 VSA 与 `MiniMaxH3MemoryEfficientSageAttentionPatch` / `ModelAttentionBackend` /
