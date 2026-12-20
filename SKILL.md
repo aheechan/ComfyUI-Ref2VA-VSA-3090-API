@@ -238,3 +238,24 @@ ComfyUI 遇到非法参数值时会"成功"返回但整链被判定无效，结�
 - 改模板 / 迁移 / 要真正停服前，先 `[2] OFF`；恢复后 `[1] ON`，并确认 `/health` 的 `autopilot=true`、`comfy="ok"`
 - OFF 期间服务若崩溃或重启，看门狗不会拉起 → 客户机会一直连不上；**不要误以为 OFF 是在"维护模式"还指望自愈**
 - 已发生过：迁移时把 autopilot 置 true，之后又被切回 false（2026-12-20 08:55）——每次切换后都去 `/health` 核对一遍
+
+
+## 十一、蓝窗闪烁（计划任务 powershell 窗口）
+
+**现象**：即使 `autopilot` 已 OFF，仍会每分钟闪一下蓝色 PowerShell 窗口，打断输入。
+
+**原因**：`ComfyUI-Watchdog` 计划任务每分钟启动 `powershell.exe ... -WindowStyle Hidden -File watchdog.ps1`。
+`-WindowStyle Hidden` 要等 PowerShell 进程起来后才生效，Task Scheduler 先给 powershell 建的**控制台窗口仍会闪一下**。
+autopilot OFF 只让脚本在开头 `exit 0`，**任务本身照常每分钟触发**（看 `Get-ScheduledTaskInfo` 的 LastRunTime 每分钟前进即可确认）。
+
+**修复（2026-12-20）**：
+
+- 新增 `C:\ComfyUI-portskill\watchdog_hidden.vbs`：
+  `CreateObject("WScript.Shell").Run "powershell.exe ... -File watchdog.ps1", 0, False`
+  （窗口样式 0 = 真正隐藏）
+- 把 `ComfyUI-Watchdog` 的 Action 改成：`wscript.exe //B //Nologo "C:\ComfyUI-portskill\watchdog_hidden.vbs"`
+- `ComfyUI-DailyCleanup` 同样改成 `cleanup_daily_hidden.vbs`（每天 18:00 也会闪一次 cmd 窗口）
+- 两个任务的 `Settings.Hidden = true`
+- 验证：手动 `Start-ScheduledTask` 期间 watchdog 的 powershell 进程 `MainWindowHandle=0`，任务 `LastResult=0`
+
+**以后改计划任务**：不要把 Action 改回直接 `powershell.exe`；否则蓝窗复发。
