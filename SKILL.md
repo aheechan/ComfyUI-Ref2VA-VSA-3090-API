@@ -279,3 +279,7 @@ autopilot OFF 只让脚本在开头 `exit 0`，**任务本身照常每分钟触�
 - 排查报告：`C:\ComfyUI-portskill\故障排查_20261228_VSA_CUDA崩溃.md`
 - 注意：升级后仍要观察是否复发（间歇性，约数百条一次）；复发时看 `test_8189.log` 的 `AcceleratorError` / `illegal memory access`
 - 若复发：只能硬重启；可再考虑降压 `nvidia-smi -pl 300` / 换驱动
+
+## 十三、300W 降压验证（2026-12-28 第一轮）
+
+`nvidia-smi -pl 300`（需 UAC 提权：`Start-Process nvidia-smi -ArgumentList '-pl','300' -Verb RunAs`）后连跑 10 条 13 s i2v_ref：10/10 成功（284–313 s，峰值 298–304 W，75–77°C，显存 23.8 GB），无 TDR。遥测：`C:\ComfyUI-portskill\gpu_telemetry.csv`（5s 一条，脚本 gpu_telemetry.ps1）；验证日志 `ComfyUI_VSA\pl300_validate.log`。功耗上限重启后恢复 390W。
