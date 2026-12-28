@@ -124,6 +124,8 @@ description: RTX 3090 上 ComfyUI + MiniMax H3 beta5 + VSA 的长期稳定运行
 **边界**：如果进程死在 VAE 解码中途（尚未 `Prompt executed`），产物不存在，落盘记录也救不回来，
 只能重跑。收尾阶段峰值约 49–58 GB，离 65 GB 硬线还有余量，不要为了这个放宽阈值。
 
+**2026-12-28 的坑**：迁到 8189 后 `app.py` 里 `OUT_ROOT` 还指向旧的 `C:\ComfyUI-portskill\ComfyUI\output`（实际输出在 `ComfyUI_VSA\output`）。`lookup_completion` 校验产物路径失败 → 即使 `.completed.json` 有记录，重启后的 `/result` 依然判 `lost`。已把 `OUT_ROOT` 改成 `C:\ComfyUI-portskill\ComfyUI_VSA\output`（app.py:340）。**以后再改输出目录，记得同步改 OUT_ROOT**。
+
 ### 4.2 换工作流必须卸载
 
 模型常驻（`free_after_run=false`）时，TTS → I2V 会让两套权重同时占显存。
