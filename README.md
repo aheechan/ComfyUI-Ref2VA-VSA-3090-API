@@ -79,7 +79,7 @@ video player. GitHub does not autoplay MP4 inside a README.)*
 **Same-input A/B (`i2v_ref`, 10 s)**: torch cu128 → **9.4 min**; torch **cu130** (+SageAttention) → **4.70 min**;
 with **VSA sparsity 0.6** → **4.04 min** (~14% more). Peak VRAM is the same in all three (≈ 23.8 GB).
 
-**Environment**: ComfyUI 0.46.0 · torch **2.9.1+cu130** · comfy-kitchen 0.2.41 ·
+**Environment**: ComfyUI 0.46.0 · torch **2.9.1+cu130** · comfy-kitchen 0.2.45 ·
 sageattention 2.2.0+cu130torch2.9.1.post6 · triton-windows 3.5.1.post24 · MSVC `vcvars64` + `CC=cl.exe` ·
 Python 3.12 (conda `comfy_cu130`) · ComfyUI port **8189** · API gateway 8000.
 

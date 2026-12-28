@@ -76,7 +76,7 @@ VSA 与 `MiniMaxH3MemoryEfficientSageAttentionPatch` / `ModelAttentionBackend` /
 **同输入 A/B（`i2v_ref` 10 s）**：torch cu128 → **9.4 分钟**；升级 torch **cu130**（含 SageAttention）→
 **4.70 分钟**；再开 **VSA sparsity 0.6** → **4.04 分钟**（再快约 14%）。显存峰值三者相同（≈23.8 GB）。
 
-**环境**：ComfyUI 0.46.0 · torch **2.9.1+cu130** · comfy-kitchen 0.2.41 ·
+**环境**：ComfyUI 0.46.0 · torch **2.9.1+cu130** · comfy-kitchen 0.2.45 ·
 sageattention 2.2.0+cu130torch2.9.1.post6 · triton-windows 3.5.1.post24 · MSVC `vcvars64` + `CC=cl.exe` ·
 Python 3.12（conda `comfy_cu130`）· ComfyUI 端口 **8189** · API 网关 8000。
 

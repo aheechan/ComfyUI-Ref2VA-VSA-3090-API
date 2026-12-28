@@ -259,3 +259,18 @@ autopilot OFF 只让脚本在开头 `exit 0`，**任务本身照常每分钟触�
 - 验证：手动 `Start-ScheduledTask` 期间 watchdog 的 powershell 进程 `MainWindowHandle=0`，任务 `LastResult=0`
 
 **以后改计划任务**：不要把 Action 改回直接 `powershell.exe`；否则蓝窗复发。
+
+
+## 十二、VSA sol_attn CUDA 崩溃（2026-12-27/28，已升级 comfy-kitchen）
+
+**症状**：13 s i2v_ref 跑第 3–4 步时 `torch.AcceleratorError: CUDA error: an illegal memory access was encountered`
+（或 `unknown error`），栈在 `ComfyUI-Ref2VA-VSA/nodes.py _vsa_attention → comfy_kitchen ck.sol_attn → _topk_threshold → _block_means`；
+随后 Display 4101 TDR、nvidia-smi 失效、系统卡死，只能硬重启（Kernel-Power 41, BugcheckCode 0，无 minidump）。
+
+- 三次：12-27 18:15:40 / 18:40:31、12-28 15:36:54（`test_8189.log` 行 38726 / 39272 / 43045）
+- 不是 OOM（页面文件 32GB / 提交 95.9GB，无 OOM 报错）；不是 13 s 本身（12-19→12-26 数百条没事）；不是 watchdog/llama
+- **已做**：`comfy-kitchen 0.2.41 → 0.2.45`（comfy_cu130），重启 8189；复跑 13 s 请求 3 次全成功（291/284/275 s，峰值 23.8GB）
+- 上报：Comfy-Org/comfy-kitchen #450、Kablex/ComfyUI-Ref2VA-VSA #4
+- 排查报告：`C:\ComfyUI-portskill\故障排查_20261228_VSA_CUDA崩溃.md`
+- 注意：升级后仍要观察是否复发（间歇性，约数百条一次）；复发时看 `test_8189.log` 的 `AcceleratorError` / `illegal memory access`
+- 若复发：只能硬重启；可再考虑降压 `nvidia-smi -pl 300` / 换驱动
