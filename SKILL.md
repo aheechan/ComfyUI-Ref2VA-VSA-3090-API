@@ -271,6 +271,9 @@ autopilot OFF 只让脚本在开头 `exit 0`，**任务本身照常每分钟触�
 - 不是 OOM（页面文件 32GB / 提交 95.9GB，无 OOM 报错）；不是 13 s 本身（12-19→12-26 数百条没事）；不是 watchdog/llama
 - **已做**：`comfy-kitchen 0.2.41 → 0.2.45`（comfy_cu130），重启 8189；复跑 13 s 请求 3 次全成功（291/284/275 s，峰值 23.8GB）
 - 上报：Comfy-Org/comfy-kitchen #450、Kablex/ComfyUI-Ref2VA-VSA #4
+- **0.2.45 未修复**：升级后 3 条通过，下一条又崩（12-28 17:54:50，13 s，0.5MP，acting -9.1；`tiles=1086, rows=54885 -> 69504 padded`）；这次是 `Fatal Python error: Aborted`（3/4 步，栈在 sample_er_sde），随后 4101 TDR、CUDA 设备失效 → 18:39 重启。已把复发补到 #450/#4 评论
+- **VSA 依赖确认**：`nodes.py` 里 `with ck.use_backend("cuda"): out_t = ck.sol_attn(...)` 是硬编码；`ck.list_backends()` 里 cuda 缺 `sol_attn` 就直接 `RuntimeError`。之前删掉的是 SageAttention/LowVRAM/ChunkFF/ModelAttentionBackend 四个节点（VSA 确实不需要它们），**不是** comfy_kitchen 的 sol_attn；VSA 离不开它（只有 comfy_kitchen 的 eager 参考实现是纯 torch O(S²)，代码明确拒绝回退）
+- 另：0.2.45 里 `comfy_kitchen` 还新增了 `vsa2_attn` 能力（未在 VSA 节点里使用）
 - 排查报告：`C:\ComfyUI-portskill\故障排查_20261228_VSA_CUDA崩溃.md`
 - 注意：升级后仍要观察是否复发（间歇性，约数百条一次）；复发时看 `test_8189.log` 的 `AcceleratorError` / `illegal memory access`
 - 若复发：只能硬重启；可再考虑降压 `nvidia-smi -pl 300` / 换驱动
