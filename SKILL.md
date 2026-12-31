@@ -287,3 +287,12 @@ autopilot OFF 只让脚本在开头 `exit 0`，**任务本身照常每分钟触�
 ## 十三、300W 降压验证（2026-12-28 第一轮）
 
 `nvidia-smi -pl 300`（需 UAC 提权：`Start-Process nvidia-smi -ArgumentList '-pl','300' -Verb RunAs`）后连跑 10 条 13 s i2v_ref：10/10 成功（284–313 s，峰值 298–304 W，75–77°C，显存 23.8 GB），无 TDR。遥测：`C:\ComfyUI-portskill\gpu_telemetry.csv`（5s 一条，脚本 gpu_telemetry.ps1）；验证日志 `ComfyUI_VSA\pl300_validate.log`。功耗上限重启后恢复 390W。
+
+## 十四、本机 3090 功耗上限：350W（2026-12-31）
+
+
+- 实测 300W→280s、370W→244s、默认 390W→262s 小样本。
+- 2026-12-31 按用户要求只对本机 3090：
+vidia-smi -pl 350，开机任务 GPU-PowerLimit-350（SYSTEM Highest，开机延迟30s+登录延迟20s）取代原 GPU-PowerLimit-370。
+- 通用脚本 C:\ComfyUI-portskill\gpu_powerlimit_boot.ps1；NAS 共享副本已删（勿再给其它 PC 用）。
+- 其它两台 PC：4070Ti SUPER = 192.168.0.107 (ComfyUI 8189/Ideogram 8199)；5070Ti = HALO_AHEEPC 现 192.168.0.106（曾 .102）。无管理员凭据，未改。
